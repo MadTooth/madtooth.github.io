@@ -6,20 +6,21 @@
   const W = canvas.width, H = canvas.height, FLOOR = 164;
   const keys = new Set();
   const levels = [
-    { length: 920, sky: ["#11152c", "#30213a", "#171525"], stone: "#282333", trim: "#4a3441", floor: "#27212d", glow: "#c5a36d", kind: "courtyard", enemies: ["bat", "bone"], platforms: [{x:260,y:119,w:52},{x:580,y:102,w:44}], hazards: [{x:390,w:32},{x:690,w:38}] },
-    { length: 1020, sky: ["#180f22", "#49263b", "#251927"], stone: "#302335", trim: "#805044", floor: "#31212c", glow: "#d68b69", kind: "crypt", enemies: ["bone", "wisp"], platforms: [{x:210,y:122,w:48},{x:490,y:105,w:60},{x:730,y:120,w:45}], hazards: [{x:335,w:28},{x:625,w:34}], boss: {type:"iron", hp:9} },
-    { length: 900, sky: ["#101b25", "#263b3d", "#17212a"], stone: "#233235", trim: "#60776b", floor: "#202d2e", glow: "#c8d38d", kind: "marsh", enemies: ["wisp", "bat"], platforms: [{x:680,y:116,w:58},{x:785,y:86,w:58}], ladders: [{x:837,y:42,h:109}], hazards: [{x:335,w:38},{x:515,w:30}], verticalExit: true },
-    { length: 1080, sky: ["#1b1125", "#44253c", "#241a2b"], stone: "#31253a", trim: "#87604e", floor: "#2b2232", glow: "#e5ba76", kind: "chapel", enemies: ["bone", "wisp"], platforms: [{x:280,y:115,w:55},{x:550,y:94,w:50},{x:805,y:115,w:62}], ladders: [{x:568,y:49,h:102}], hazards: [{x:410,w:36},{x:710,w:33}], boss: {type:"briar", hp:11} },
-    { length: 1040, sky: ["#111a2b", "#253b4b", "#161c2b"], stone: "#26303a", trim: "#647075", floor: "#222833", glow: "#dbbb79", kind: "ridge", enemies: ["bat", "bone"], platforms: [{x:210,y:108,w:52},{x:500,y:82,w:45},{x:790,y:105,w:55}], ladders: [{x:505,y:39,h:112}], hazards: [{x:340,w:42},{x:655,w:46}] },
-    { length: 1180, sky: ["#191224", "#39223c", "#151724"], stone: "#282a3a", trim: "#a17b55", floor: "#222432", glow: "#e7c77f", kind: "spire", enemies: ["wisp", "bat"], platforms: [{x:260,y:114,w:48},{x:515,y:91,w:58},{x:790,y:112,w:48}], ladders: [{x:1135,y:42,h:109}], hazards: [{x:410,w:34},{x:650,w:34}], boss: {type:"astral", hp:15}, verticalExit: true }
+    { length: 920, sky: ["#11152c", "#30213a", "#171525"], stone: "#282333", trim: "#4a3441", floor: "#27212d", glow: "#c5a36d", kind: "courtyard", enemies: ["bat", "bone"], platforms: [{x:260,y:119,w:52},{x:480,y:125,w:52},{x:580,y:102,w:44}], ladders: [{x:506,y:105,h:59},{x:600,y:82,h:82}], upgrade: 194, hazards: [{x:390,w:32},{x:690,w:38}] },
+    { length: 1020, sky: ["#180f22", "#49263b", "#251927"], stone: "#302335", trim: "#805044", floor: "#31212c", glow: "#d68b69", kind: "crypt", enemies: ["bone", "wisp"], platforms: [{x:210,y:122,w:48},{x:490,y:105,w:60},{x:730,y:120,w:45}], ladders: [{x:520,y:85,h:79}], hazards: [{x:335,w:28},{x:625,w:34}], boss: {type:"iron", hp:9} },
+    { length: 900, sky: ["#101b25", "#263b3d", "#17212a"], stone: "#233235", trim: "#60776b", floor: "#202d2e", glow: "#c8d38d", kind: "marsh", enemies: ["wisp", "bat"], platforms: [{x:680,y:116,w:58},{x:785,y:86,w:58}], ladders: [{x:710,y:96,h:68},{x:837,y:42,h:109}], upgrade: 448, hazards: [{x:335,w:38},{x:515,w:30}], verticalExit: true },
+    { length: 1080, sky: ["#1b1125", "#44253c", "#241a2b"], stone: "#31253a", trim: "#87604e", floor: "#2b2232", glow: "#e5ba76", kind: "chapel", enemies: ["bone", "wisp"], platforms: [{x:280,y:115,w:55},{x:550,y:94,w:50},{x:805,y:115,w:62}], ladders: [{x:568,y:74,h:90},{x:830,y:95,h:69}], upgrade: 635, hazards: [{x:410,w:36},{x:710,w:33}], boss: {type:"briar", hp:11} },
+    { length: 1040, sky: ["#111a2b", "#253b4b", "#161c2b"], stone: "#26303a", trim: "#647075", floor: "#222833", glow: "#dbbb79", kind: "ridge", enemies: ["bat", "bone"], platforms: [{x:210,y:108,w:52},{x:500,y:82,w:45},{x:790,y:105,w:55}], ladders: [{x:225,y:89,h:75},{x:505,y:62,h:102}], hazards: [{x:340,w:42},{x:655,w:46}] },
+    { length: 1180, sky: ["#191224", "#39223c", "#151724"], stone: "#282a3a", trim: "#a17b55", floor: "#222432", glow: "#e7c77f", kind: "spire", enemies: ["wisp", "bat"], platforms: [{x:260,y:114,w:48},{x:515,y:91,w:58},{x:790,y:112,w:48}], ladders: [{x:535,y:71,h:93},{x:1135,y:42,h:109}], upgrade: 380, hazards: [{x:410,w:34},{x:650,w:34}], boss: {type:"astral", hp:15}, verticalExit: true }
   ];
 
   let levelIndex = 0, level = levels[0], frame = 0, camera = 0;
   let audio = null, master = null, musicTimer = null, musicStep = 0, soundOn = false;
-  let lightningAt = 190, lightningFlash = 0, shake = 0;
+  let lightningAt = 190, lightningFlash = 0, lightningBolt = null, shake = 0;
   let gameOver = false, won = false;
-  const player = { x: 28, y: FLOOR - 20, w: 10, h: 20, vx: 0, vy: 0, hp: 5, maxHp: 5, facing: 1, attack: 0, cooldown: 0, invuln: 0, grounded: true };
-  let enemies = [], particles = [], projectiles = [], boss = null;
+  const player = { x: 28, y: FLOOR - 20, w: 10, h: 20, vx: 0, vy: 0, hp: 5, maxHp: 5, facing: 1, attack: 0, cooldown: 0, whipLevel: 1, invuln: 0, grounded: true, climbing: false };
+  let enemies = [], particles = [], projectiles = [], boss = null, upgrade = null;
+  const collectedUpgrades = new Set();
 
   function rect(x, y, w, h, color) {
     ctx.fillStyle = color;
@@ -42,33 +43,49 @@
     if (!soundOn || !audio) return;
     const now = audio.currentTime + .025;
     const songs = [
-      { root: 110, scale: [0, 3, 5, 7, 10, 12], lead: [0, 3, 4, 2, 5, 4, 2, 1, 0, 3, 5, 4, 2, 4, 3, -1], bass: [0, 0, 3, 0, 4, 0, 2, 3] },
-      { root: 98, scale: [0, 2, 5, 7, 9, 12], lead: [0, 2, 4, 5, 3, 2, 1, -1, 0, 4, 5, 3, 2, 4, 1, 2], bass: [0, 0, 4, 0, 3, 0, 5, 4] },
-      { root: 123.47, scale: [0, 3, 5, 7, 10, 12], lead: [0, 4, 3, 5, 4, 2, 1, -1, 0, 3, 5, 4, 3, 1, 2, 4], bass: [0, 0, 5, 0, 3, 0, 4, 5] },
-      { root: 87.31, scale: [0, 2, 5, 7, 10, 12], lead: [0, 3, 5, 4, 2, 4, 3, 1, 0, 3, 4, 5, 3, 2, 1, -1], bass: [0, 0, 3, 0, 5, 0, 2, 3] },
-      { root: 103.83, scale: [0, 3, 5, 7, 9, 12], lead: [0, 4, 5, 3, 2, 3, 5, -1, 0, 3, 4, 5, 4, 2, 1, 3], bass: [0, 0, 4, 0, 5, 0, 3, 4] },
-      { root: 82.41, scale: [0, 2, 5, 7, 10, 12], lead: [0, 2, 5, 4, 3, 5, 2, 1, 0, 4, 5, 3, 2, 4, 1, -1], bass: [0, 0, 5, 0, 3, 0, 4, 2] }
+      { root: 110, scale: [0, 3, 5, 7, 10, 12], lead: [0, 3, 5, 4, 2, 5, 3, 1, 0, 3, 5, 4, 2, 4, 3, 1], bass: [0, 0, 3, 0, 4, 0, 2, 3] },
+      { root: 98, scale: [0, 2, 5, 7, 9, 12], lead: [0, 2, 4, 5, 3, 2, 5, 1, 0, 4, 5, 3, 2, 4, 1, 2], bass: [0, 0, 4, 0, 3, 0, 5, 4] },
+      { root: 123.47, scale: [0, 3, 5, 7, 10, 12], lead: [0, 4, 3, 5, 4, 2, 5, 1, 0, 3, 5, 4, 3, 1, 2, 4], bass: [0, 0, 5, 0, 3, 0, 4, 5] },
+      { root: 87.31, scale: [0, 2, 5, 7, 10, 12], lead: [0, 3, 5, 4, 2, 4, 3, 1, 0, 3, 4, 5, 3, 2, 1, 5], bass: [0, 0, 3, 0, 5, 0, 2, 3] },
+      { root: 103.83, scale: [0, 3, 5, 7, 9, 12], lead: [0, 4, 5, 3, 2, 3, 5, 1, 0, 3, 4, 5, 4, 2, 1, 3], bass: [0, 0, 4, 0, 5, 0, 3, 4] },
+      { root: 82.41, scale: [0, 2, 5, 7, 10, 12], lead: [0, 2, 5, 4, 3, 5, 2, 1, 0, 4, 5, 3, 2, 4, 1, 5], bass: [0, 0, 5, 0, 3, 0, 4, 2] }
     ];
     const song = songs[levelIndex];
     const step = musicStep % 32;
     const beat = step % 16;
     const melodyIndex = song.lead[beat];
-    if (melodyIndex >= 0 && step % 2 === 0) {
+    if (melodyIndex >= 0) {
       const octave = step >= 16 && beat < 8 ? 2 : 1;
       const note = song.root * 4 * octave * Math.pow(2, song.scale[melodyIndex] / 12);
-      tone(note, .135, "square", .052, now);
+      tone(note, .105, "square", .048, now);
+      if (step % 2 === 0) tone(note * 1.004, .095, "sawtooth", .028, now);
     }
-    if (step % 4 === 0) {
+    if (step % 4 === 0 || step % 4 === 2) {
       const bassIndex = song.bass[Math.floor(step / 4) % song.bass.length];
-      tone(song.root * .5 * Math.pow(2, song.scale[bassIndex] / 12), .22, "triangle", .075, now);
+      const root = song.root * .5 * Math.pow(2, song.scale[bassIndex] / 12);
+      tone(root, .16, "sawtooth", .052, now);
+      tone(root * 1.5, .12, "square", .018, now);
     }
+    if (step % 8 === 0) kick(now);
+    else if (step % 8 === 4) percussion(.05, .075, 1500);
+    if (step % 8 === 2 || step % 8 === 6) percussion(.018, .035, 5000);
     if (step % 4 === 2 && melodyIndex >= 0) {
-      const arpIndex = (melodyIndex + (step % 8 === 2 ? 2 : 4)) % song.scale.length;
-      tone(song.root * 8 * Math.pow(2, song.scale[arpIndex] / 12), .075, "square", .024, now);
+      const arpIndex = (melodyIndex + 2) % song.scale.length;
+      tone(song.root * 8 * Math.pow(2, song.scale[arpIndex] / 12), .055, "square", .018, now);
     }
-    if (step % 8 === 0) percussion(.035, .065, 1100);
-    else if (step % 8 === 4) percussion(.025, .045, 2600);
     musicStep++;
+  }
+
+  function kick(when) {
+    if (!soundOn || !audio || !master) return;
+    const osc = audio.createOscillator(), gain = audio.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(145, when);
+    osc.frequency.exponentialRampToValueAtTime(42, when + .12);
+    gain.gain.setValueAtTime(.14, when);
+    gain.gain.exponentialRampToValueAtTime(.001, when + .14);
+    osc.connect(gain); gain.connect(master);
+    osc.start(when); osc.stop(when + .15);
   }
 
   function percussion(volume, duration, cutoff) {
@@ -96,7 +113,7 @@
       master.connect(audio.destination);
     }
     if (audio.state === "suspended") audio.resume();
-    if (musicTimer === null) musicTimer = window.setInterval(musicTick, 190);
+    if (musicTimer === null) musicTimer = window.setInterval(musicTick, 125);
     musicTick();
   }
 
@@ -135,6 +152,9 @@
       alive: true,
       phase: 0
     } : null;
+    upgrade = level.upgrade !== undefined && player.whipLevel < 4 && !collectedUpgrades.has(levelIndex)
+      ? { x: level.upgrade, y: FLOOR - 12, level: levelIndex }
+      : null;
   }
 
   function setLevel(index) {
@@ -149,6 +169,7 @@
     player.cooldown = 0;
     camera = 0;
     lightningAt = frame + 150 + Math.random() * 180;
+    lightningBolt = null;
     particles = [];
     projectiles = [];
     makeEnemies();
@@ -239,14 +260,63 @@
       }
     }
 
-    if (frame > lightningAt && frame < lightningAt + 5) {
-      rect(0, 0, W, H, "#dce4ed");
-      if (frame === lightningAt + 1) {
-        tone(58, .34, "sawtooth", .018);
-        lightningFlash = 12;
-        lightningAt += 260 + Math.random() * 260;
-      }
+  }
+
+  function strikeLightning() {
+    const worldX = camera + 16 + Math.random() * (W - 32);
+    const points = [{x: worldX, y: 0}];
+    let x = worldX;
+    for (let y = 12; y <= FLOOR; y += 12) {
+      x += Math.round((Math.random() - .5) * 18);
+      points.push({x, y});
     }
+    lightningBolt = { points, expires: frame + 8, branchAt: 3 + Math.floor(Math.random() * 3) };
+    lightningFlash = 7;
+    shake = Math.max(shake, 2.5);
+    tone(48, .42, "sawtooth", .03);
+    percussion(.08, .11, 900);
+    lightningAt = frame + 180 + Math.random() * 220;
+  }
+
+  function drawLightning() {
+    if (!lightningBolt || frame > lightningBolt.expires) return;
+    const points = lightningBolt.points;
+    ctx.save();
+    ctx.lineJoin = "bevel";
+    ctx.shadowColor = "#b9dfff";
+    ctx.shadowBlur = 9;
+    ctx.strokeStyle = "#b9dfff";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    points.forEach((point, index) => {
+      const x = Math.round(point.x - camera), y = Math.round(point.y);
+      if (index === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "#fff8d8";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    const branch = points[lightningBolt.branchAt];
+    if (branch) {
+      ctx.beginPath();
+      ctx.moveTo(Math.round(branch.x - camera), branch.y);
+      ctx.lineTo(Math.round(branch.x - camera + 8), branch.y + 8);
+      ctx.lineTo(Math.round(branch.x - camera + 18), branch.y + 16);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function whipHits(targetX, targetY) {
+    if (player.attack <= 3) return false;
+    const centerX = player.x + player.w / 2;
+    const centerY = player.y + player.h / 2;
+    const directedDistance = (targetX - centerX) * player.facing;
+    const reach = 20 + player.whipLevel * 9;
+    return directedDistance >= -2 && directedDistance <= reach && Math.abs(targetY - centerY) < 27;
   }
 
   function drawCourtyard() {
@@ -393,6 +463,18 @@
     }
   }
 
+  function drawUpgrade() {
+    if (!upgrade) return;
+    const x = Math.floor(upgrade.x - camera);
+    if (x < -12 || x > W + 12) return;
+    const bob = Math.sin(frame * .12) * 2;
+    rect(x - 6, upgrade.y - 7 + bob, 12, 12, "#633b59");
+    rect(x - 4, upgrade.y - 9 + bob, 8, 16, "#d5a866");
+    rect(x - 2, upgrade.y - 11 + bob, 4, 20, "#fff0bc");
+    rect(x - 8, upgrade.y - 3 + bob, 16, 4, "#e5bd70");
+    rect(x - 3, upgrade.y - 6 + bob, 6, 10, "#8c3f64");
+  }
+
   function drawGate() {
     const x = Math.floor(level.length - camera - 57);
     const top = level.verticalExit ? 25 : 71;
@@ -486,22 +568,62 @@
   function drawPlayer() {
     const x = Math.floor(player.x - camera), y = Math.floor(player.y);
     if (player.invuln > 0 && frame % 6 < 3) return;
-    const stride = player.grounded && Math.abs(player.vx) > .3 ? Math.floor(frame / 5) % 2 : 0;
-    rect(x + 2, y + 7, 7, 10, "#8c3047");
-    rect(x + (stride ? 0 : 1), y + 16, 4, 3, "#211b27");
-    rect(x + (stride ? 5 : 4), y + 16, 4, 3, "#211b27");
-    rect(x + 2, y + 6, 7, 10, "#d1c5ad");
-    rect(x + 3, y + 9, 5, 8, "#36405b");
-    rect(x + (player.facing > 0 ? 6 : 1), y + 4, 4, 4, "#cda77f");
-    rect(x + 2, y + 2, 7, 3, "#d8d1c0");
-    rect(x + 4, y, 5, 3, "#252230");
-    rect(x + 7, y + 6, 2, 1, "#312632");
+    const moving = Math.abs(player.vx) > .3 || player.climbing;
+    const stride = player.grounded && moving ? Math.floor(frame / 4) % 4 : 0;
+    const capeWave = Math.floor(frame / 5) % 3;
+    const bodyBob = moving && player.grounded ? (stride % 2 ? -1 : 0) : 0;
+    const by = y + bodyBob;
+    const capeTail = player.facing > 0 ? x - 2 - capeWave : x + 9 + capeWave;
+    const legLift = [0, 2, 1, 2][stride];
+
+    // Long split cape and flowing hair give the hunter a distinct gothic silhouette.
+    rect(capeTail, by + 7, 4, 8 + capeWave, "#7b2948");
+    rect(capeTail + (player.facing > 0 ? 1 : 1), by + 14 + capeWave, 5, 3, "#a44755");
+    rect(x + 2, by + 6, 7, 11, "#d0c3ad");
+    rect(x + 3, by + 8, 5, 9, "#29364f");
+    rect(x + 2, by + 4, 8, 3, "#ddd5c5");
+    rect(x + 3, by + 1, 6, 4, "#27212d");
+    rect(x + 1, by + 3, 3, 9, "#302437");
+    rect(x + 8, by + 4, 3, 7, "#302437");
+    rect(x + (player.facing > 0 ? 7 : 2), by + 6, 2, 1, "#d5ae8a");
+
+    if (player.climbing) {
+      rect(x + (stride % 2 ? 0 : 7), by + 5, 3, 5, "#d0c3ad");
+      rect(x + (stride % 2 ? 7 : 0), by + 10, 3, 5, "#d0c3ad");
+      rect(x + (stride % 2 ? 1 : 6), by + 15, 3, 4, "#24202c");
+      rect(x + (stride % 2 ? 6 : 1), by + 15, 3, 4, "#24202c");
+    } else if (!player.grounded) {
+      rect(x + 1, by + 16, 4, 2, "#1c1c29");
+      rect(x + 6, by + 16, 4, 2, "#1c1c29");
+      rect(capeTail + (player.facing > 0 ? 1 : 0), by + 12, 5, 5, "#a44755");
+    } else {
+      rect(x + (stride === 1 ? 0 : stride === 3 ? 2 : 1), by + 16 - legLift, 4, 3, "#24202c");
+      rect(x + (stride === 1 ? 6 : stride === 3 ? 4 : 5), by + 16 - (2 - legLift), 4, 3, "#24202c");
+      rect(x + (stride === 1 ? 1 : 3), by + 18 - legLift, 3, 1, "#aa835b");
+      rect(x + (stride === 3 ? 5 : 7), by + 18 - (2 - legLift), 3, 1, "#aa835b");
+    }
+
     if (player.attack > 0) {
-      const reach = 20 + (13 - player.attack) * .35;
-      const fx = player.facing > 0 ? x + 8 : x - reach;
-      rect(fx, y + 8, reach, 1, "#e3c782");
-      rect(fx + (player.facing > 0 ? reach - 2 : 0), y + 6, 3, 3, "#fff0bc");
-      rect(fx + reach * .55, y + 7, 2, 2, "#fff0bc");
+      const progress = 1 - player.attack / 13;
+      const reach = 19 + player.whipLevel * 9;
+      const originX = player.facing > 0 ? x + 9 : x + 1;
+      const originY = by + 8;
+      const sweep = (progress - .5) * 1.8;
+      const direction = player.facing;
+      let prevX = originX, prevY = originY;
+      for (let i = 1; i <= 9; i++) {
+        const t = i / 9;
+        const whipX = originX + direction * reach * t * Math.cos(sweep);
+        const whipY = originY + Math.sin(sweep + t * 1.5) * (4 + t * 8) + t * 2;
+        rect(whipX - 1, whipY - 1, i === 9 ? 3 : 2, 2, i > 6 ? "#fff0bc" : "#dfbb75");
+        rect((prevX + whipX) / 2, (prevY + whipY) / 2, 2, 2, "#bd7b68");
+        prevX = whipX;
+        prevY = whipY;
+      }
+      if (player.whipLevel > 1 && player.attack > 6) {
+        rect(prevX - 3, prevY - 3, 2, 2, "#fff0bc");
+        rect(prevX + 2, prevY + 1, 2, 2, "#dfbb75");
+      }
     }
   }
 
@@ -514,6 +636,10 @@
     }
     for (let i = 0; i < levels.length; i++) {
       rect(246 + i * 9, 4, 5, 5, i === levelIndex ? "#e5c27e" : "#484050");
+    }
+    for (let i = 0; i < 4; i++) {
+      rect(202 + i * 7, 4, 4, 4, i < player.whipLevel ? "#e5bd70" : "#493947");
+      if (i < player.whipLevel) rect(203 + i * 7, 5, 2, 2, "#fff0bc");
     }
     if (boss?.active && boss.alive) {
       rect(99, 4, 112, 5, "#3a2634");
@@ -557,7 +683,7 @@
 
     const dx = Math.abs(player.x + player.w / 2 - (boss.x + 16));
     const dy = Math.abs(player.y + player.h / 2 - (boss.y + 16));
-    if (player.attack > 3 && dx < 30 && dy < 28 && boss.hitCooldown === 0) {
+    if (whipHits(boss.x + 16, boss.y + 16) && boss.hitCooldown === 0) {
       boss.hp--;
       boss.hitCooldown = 20;
       boss.x += player.facing * 3;
@@ -575,6 +701,7 @@
 
   function update() {
     if (!gameOver && !won) {
+      if (frame >= lightningAt) strikeLightning();
       const left = keys.has("ArrowLeft") || keys.has("a") || keys.has("left");
       const right = keys.has("ArrowRight") || keys.has("d") || keys.has("right");
       const up = keys.has("ArrowUp") || keys.has("w") || keys.has("up");
@@ -583,6 +710,7 @@
         Math.abs(player.x + player.w / 2 - item.x) < 10 &&
         player.y + player.h > item.y && player.y < item.y + item.h
       );
+      player.climbing = Boolean(ladder && (up || down));
       player.vx = (right ? 1.55 : 0) - (left ? 1.55 : 0);
       if (player.vx) player.facing = Math.sign(player.vx);
 
@@ -609,6 +737,7 @@
               player.y = platform.y - player.h;
               player.vy = 0;
               player.grounded = true;
+              player.climbing = false;
               break;
             }
           }
@@ -630,6 +759,16 @@
       if (player.cooldown > 0) player.cooldown--;
       if (player.invuln > 0) player.invuln--;
 
+      if (upgrade && Math.abs(player.x + player.w / 2 - upgrade.x) < 13 &&
+          Math.abs(player.y + player.h / 2 - upgrade.y) < 20) {
+        collectedUpgrades.add(upgrade.level);
+        player.whipLevel = Math.min(4, player.whipLevel + 1);
+        addParticles(upgrade.x, upgrade.y, "#fff0bc", 18);
+        tone(523, .12, "triangle", .035);
+        tone(784, .18, "square", .025, audio ? audio.currentTime + .12 : null);
+        upgrade = null;
+      }
+
       for (const hazard of level.hazards) {
         if (player.x + player.w > hazard.x && player.x < hazard.x + hazard.w && player.y + player.h > FLOOR - 8) {
           damagePlayer();
@@ -643,7 +782,7 @@
         enemy.y = enemy.type === "bone" ? FLOOR - 20 : 97 + Math.sin(frame * .07 + enemy.phase) * 19;
         const dx = Math.abs(player.x + 5 - enemy.x);
         const dy = Math.abs(player.y + 9 - enemy.y);
-        const attacking = player.attack > 3 && dx < 25 && dy < 24;
+        const attacking = whipHits(enemy.x + 5, enemy.y + 6);
         if (attacking) {
           enemy.alive = false;
           addParticles(enemy.x, enemy.y + 6, enemy.type === "wisp" ? "#d4c2e8" : "#e2b96f", 11);
@@ -666,7 +805,7 @@
       }
       projectiles = projectiles.filter(shot => shot.life > 0 && shot.x > camera - 20 && shot.x < camera + W + 20);
 
-      camera = Math.max(0, Math.min(level.length - W, player.x - 75));
+      camera = Math.max(0, Math.min(level.length - W, player.x - W * .28));
       const atExit = player.x > level.length - 70 && (!level.verticalExit || player.y < 64);
       if (atExit && !boss?.alive) {
         if (levelIndex < levels.length - 1) {
@@ -705,7 +844,9 @@
     drawPlatforms();
     drawLadders();
     drawHazards();
+    drawLightning();
     drawGate();
+    drawUpgrade();
     drawEnemies();
     drawBoss();
     drawProjectiles();
@@ -719,8 +860,6 @@
       ctx.fillRect(0, 0, W, H);
       lightningFlash--;
     }
-    if (frame > lightningAt - 5 && frame < lightningAt) lightningFlash = 12;
-
     if (gameOver || won) {
       rect(139, 73, 42, 34, "#0b0b17");
       rect(142, 76, 36, 28, "#34283b");
@@ -737,6 +876,9 @@
 
   function restart() {
     player.hp = player.maxHp;
+    player.whipLevel = 1;
+    player.climbing = false;
+    collectedUpgrades.clear();
     gameOver = false;
     won = false;
     frame = 0;
@@ -746,7 +888,7 @@
 
   function keyDown(event) {
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
-    if (["ArrowLeft", "ArrowRight", "ArrowUp", " "].includes(key)) event.preventDefault();
+    if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(key)) event.preventDefault();
     if (key === "Enter" && (gameOver || won)) restart();
     keys.add(key);
   }
