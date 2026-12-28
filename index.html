@@ -10,33 +10,24 @@
 </head>
 <body>
   <main class="cabinet">
-    <header>
-      <div>
-        <div class="eyebrow">Пиксельная ночная охота · 16-bit gothic</div>
-        <h1>ЗАМОК ГРАКУЛЫ</h1>
-      </div>
-      <div class="header-actions">
-        <button id="restartButton" type="button" aria-label="Начать игру заново">↻ СНАЧАЛА</button>
-        <button id="soundButton" type="button" aria-pressed="false">♫ ЗВУК: ВЫКЛ</button>
-      </div>
-    </header>
     <div class="screen">
       <canvas id="game" width="320" height="180" aria-label="Игра: Замок Гракулы"></canvas>
       <div class="scanlines" aria-hidden="true"></div>
+      <div class="screen-tools">
+        <button id="soundButton" type="button" aria-label="Включить музыку и звуки" aria-pressed="false">♫</button>
+        <button id="restartButton" type="button" aria-label="Начать заново">↻</button>
+      </div>
     </div>
     <div class="touch-controls" aria-label="Сенсорное управление">
       <div class="touch-group">
         <button class="touch-button" type="button" data-key="left" aria-label="Идти влево">◀</button>
         <button class="touch-button" type="button" data-key="right" aria-label="Идти вправо">▶</button>
+        <button class="touch-button" type="button" data-key="up" aria-label="Лезть вверх">▲</button>
       </div>
       <div class="touch-group">
-        <button class="touch-button action" type="button" data-key="jump" aria-label="Прыгнуть">ПРЫЖОК</button>
-        <button class="touch-button action" type="button" data-key="attack" aria-label="Ударить кнутом">КНУТ</button>
+        <button class="touch-button action" type="button" data-key="jump" aria-label="Прыгнуть">✦</button>
+        <button class="touch-button action" type="button" data-key="attack" aria-label="Ударить оружием">⚔</button>
       </div>
-    </div>
-    <div class="instructions">
-      <span><kbd>←</kbd> <kbd>→</kbd> идти &nbsp; <kbd>Z</kbd> кнут &nbsp; <kbd>ПРОБЕЛ</kbd> прыжок</span>
-      <span class="note">Три акта. Один замок. Не дай ночи поглотить тебя.</span>
     </div>
   </main>
   <script src="game.js"></script>
