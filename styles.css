@@ -40,9 +40,7 @@ button:hover, button:focus-visible {
   outline-offset: 2px;
 }
 
-.cabinet {
-  width: min(100%, 980px);
-}
+.cabinet { width: min(100%, 768px); }
 
 .screen-tools {
   position: absolute;

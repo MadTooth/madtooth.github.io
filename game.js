@@ -3,7 +3,7 @@
   const ctx = canvas.getContext("2d");
   const soundButton = document.querySelector("#soundButton");
   const restartButton = document.querySelector("#restartButton");
-  const W = canvas.width, H = canvas.height, FLOOR = 151;
+  const W = canvas.width, H = canvas.height, FLOOR = 164;
   const keys = new Set();
   const levels = [
     { length: 920, sky: ["#11152c", "#30213a", "#171525"], stone: "#282333", trim: "#4a3441", floor: "#27212d", glow: "#c5a36d", kind: "courtyard", enemies: ["bat", "bone"], platforms: [{x:260,y:119,w:52},{x:580,y:102,w:44}], hazards: [{x:390,w:32},{x:690,w:38}] },
@@ -41,32 +41,62 @@
   function musicTick() {
     if (!soundOn || !audio) return;
     const now = audio.currentTime + .025;
-    const scales = [
-      [146.83, 174.61, 196, 220, 261.63, 220, 196, 174.61],
-      [130.81, 155.56, 174.61, 207.65, 233.08, 207.65, 174.61, 155.56],
-      [110, 130.81, 146.83, 174.61, 196, 174.61, 146.83, 130.81],
-      [164.81, 196, 220, 246.94, 293.66, 246.94, 220, 196],
-      [123.47, 146.83, 164.81, 185, 220, 185, 164.81, 146.83],
-      [98, 116.54, 130.81, 155.56, 174.61, 155.56, 130.81, 116.54]
+    const songs = [
+      { root: 110, scale: [0, 3, 5, 7, 10, 12], lead: [0, 3, 4, 2, 5, 4, 2, 1, 0, 3, 5, 4, 2, 4, 3, -1], bass: [0, 0, 3, 0, 4, 0, 2, 3] },
+      { root: 98, scale: [0, 2, 5, 7, 9, 12], lead: [0, 2, 4, 5, 3, 2, 1, -1, 0, 4, 5, 3, 2, 4, 1, 2], bass: [0, 0, 4, 0, 3, 0, 5, 4] },
+      { root: 123.47, scale: [0, 3, 5, 7, 10, 12], lead: [0, 4, 3, 5, 4, 2, 1, -1, 0, 3, 5, 4, 3, 1, 2, 4], bass: [0, 0, 5, 0, 3, 0, 4, 5] },
+      { root: 87.31, scale: [0, 2, 5, 7, 10, 12], lead: [0, 3, 5, 4, 2, 4, 3, 1, 0, 3, 4, 5, 3, 2, 1, -1], bass: [0, 0, 3, 0, 5, 0, 2, 3] },
+      { root: 103.83, scale: [0, 3, 5, 7, 9, 12], lead: [0, 4, 5, 3, 2, 3, 5, -1, 0, 3, 4, 5, 4, 2, 1, 3], bass: [0, 0, 4, 0, 5, 0, 3, 4] },
+      { root: 82.41, scale: [0, 2, 5, 7, 10, 12], lead: [0, 2, 5, 4, 3, 5, 2, 1, 0, 4, 5, 3, 2, 4, 1, -1], bass: [0, 0, 5, 0, 3, 0, 4, 2] }
     ];
-    const melody = scales[levelIndex];
-    const notes = [0, 2, 4, 3, 5, 4, 2, 1, 0, 2, 4, 6, 5, 3, 2, 1];
-    const note = melody[notes[musicStep % notes.length]];
-    if (musicStep % 2 === 0) tone(note * 2, .22, "triangle", .016, now);
-    if (musicStep % 4 === 0) tone(melody[0] / 2, .38, "sine", .025, now);
-    if (musicStep % 8 === 4) tone(melody[2] / 2, .3, "triangle", .014, now);
+    const song = songs[levelIndex];
+    const step = musicStep % 32;
+    const beat = step % 16;
+    const melodyIndex = song.lead[beat];
+    if (melodyIndex >= 0 && step % 2 === 0) {
+      const octave = step >= 16 && beat < 8 ? 2 : 1;
+      const note = song.root * 4 * octave * Math.pow(2, song.scale[melodyIndex] / 12);
+      tone(note, .135, "square", .052, now);
+    }
+    if (step % 4 === 0) {
+      const bassIndex = song.bass[Math.floor(step / 4) % song.bass.length];
+      tone(song.root * .5 * Math.pow(2, song.scale[bassIndex] / 12), .22, "triangle", .075, now);
+    }
+    if (step % 4 === 2 && melodyIndex >= 0) {
+      const arpIndex = (melodyIndex + (step % 8 === 2 ? 2 : 4)) % song.scale.length;
+      tone(song.root * 8 * Math.pow(2, song.scale[arpIndex] / 12), .075, "square", .024, now);
+    }
+    if (step % 8 === 0) percussion(.035, .065, 1100);
+    else if (step % 8 === 4) percussion(.025, .045, 2600);
     musicStep++;
+  }
+
+  function percussion(volume, duration, cutoff) {
+    if (!soundOn || !audio || !master) return;
+    const start = audio.currentTime + .025;
+    const length = Math.max(1, Math.floor(audio.sampleRate * duration));
+    const buffer = audio.createBuffer(1, length, audio.sampleRate);
+    const samples = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) samples[i] = Math.random() * 2 - 1;
+    const source = audio.createBufferSource(), filter = audio.createBiquadFilter(), gain = audio.createGain();
+    source.buffer = buffer;
+    filter.type = "lowpass";
+    filter.frequency.value = cutoff;
+    gain.gain.setValueAtTime(volume, start);
+    gain.gain.exponentialRampToValueAtTime(.001, start + duration);
+    source.connect(filter); filter.connect(gain); gain.connect(master);
+    source.start(start); source.stop(start + duration);
   }
 
   function startAudio() {
     if (!audio) {
       audio = new (window.AudioContext || window.webkitAudioContext)();
       master = audio.createGain();
-      master.gain.value = .7;
+      master.gain.value = .62;
       master.connect(audio.destination);
     }
     if (audio.state === "suspended") audio.resume();
-    if (musicTimer === null) musicTimer = window.setInterval(musicTick, 265);
+    if (musicTimer === null) musicTimer = window.setInterval(musicTick, 190);
     musicTick();
   }
 
@@ -135,12 +165,9 @@
   }
 
   function drawSky() {
-    const sky = ctx.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, level.sky[0]);
-    sky.addColorStop(.66, level.sky[1]);
-    sky.addColorStop(1, level.sky[2]);
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, W, H);
+    rect(0, 0, W, H, level.sky[0]);
+    rect(0, 74, W, 46, level.sky[1]);
+    rect(0, 120, W, FLOOR - 120, level.sky[2]);
 
     for (let i = 0; i < 38; i++) {
       const x = (i * 67 + 13) % W, y = (i * 37 + 8) % 76;
@@ -369,7 +396,7 @@
   function drawGate() {
     const x = Math.floor(level.length - camera - 57);
     const top = level.verticalExit ? 25 : 71;
-    const base = level.verticalExit ? 84 : 151;
+    const base = level.verticalExit ? 84 : FLOOR;
     rect(x, top + 5, 43, base - top, "#1a1828");
     rect(x - 4, top, 51, 7, level.trim);
     rect(x + 4, top + 11, 35, base - top - 11, level.stone);
