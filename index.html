@@ -2,102 +2,11 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#11101e">
+  <meta name="description" content="Пиксельное готическое приключение в замке Гракулы.">
   <title>Замок Гракулы — ночная охота</title>
-  <style>
-    :root {
-      color-scheme: dark;
-      font-family: "Courier New", monospace;
-      background: #080813;
-      color: #e8dfd1;
-    }
-    * { box-sizing: border-box; }
-    body {
-      min-height: 100vh;
-      margin: 0;
-      display: grid;
-      place-items: center;
-      padding: 22px;
-      background:
-        radial-gradient(ellipse at 50% 45%, #27203a 0, #11101e 42%, #080813 78%);
-    }
-    .cabinet { width: min(100%, 980px); }
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: end;
-      gap: 16px;
-      margin: 0 0 12px;
-    }
-    .eyebrow {
-      color: #c5a36d;
-      font-size: 11px;
-      letter-spacing: .22em;
-      text-transform: uppercase;
-    }
-    h1 {
-      margin: 4px 0 0;
-      color: #f0dfc0;
-      font-size: clamp(20px, 4vw, 34px);
-      letter-spacing: .08em;
-      text-shadow: 3px 3px #55253c;
-    }
-    button {
-      border: 2px solid #a48a61;
-      background: #171522;
-      color: #f0dfc0;
-      padding: 9px 13px;
-      font: bold 12px "Courier New", monospace;
-      cursor: pointer;
-      box-shadow: 3px 3px #080813;
-    }
-    button:hover, button:focus-visible { background: #38283b; outline: 2px solid #f0dfc0; }
-    .screen {
-      position: relative;
-      overflow: hidden;
-      border: 5px solid #766047;
-      background: #090b19;
-      box-shadow: 0 0 0 3px #1c1824, 0 18px 60px #000b;
-    }
-    canvas {
-      display: block;
-      width: 100%;
-      height: auto;
-      image-rendering: pixelated;
-      image-rendering: crisp-edges;
-    }
-    .scanlines {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      opacity: .14;
-      background: repeating-linear-gradient(0deg, transparent 0 3px, #000 4px);
-      mix-blend-mode: multiply;
-    }
-    .instructions {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      padding-top: 13px;
-      color: #b6a9a0;
-      font-size: 12px;
-      line-height: 1.6;
-    }
-    kbd {
-      padding: 2px 6px;
-      border: 1px solid #75634e;
-      color: #f0dfc0;
-      background: #191724;
-    }
-    .note { color: #80747b; }
-    @media (max-width: 560px) {
-      body { padding: 12px; }
-      header { align-items: center; }
-      .eyebrow { font-size: 9px; }
-      .instructions { font-size: 11px; }
-    }
-  </style>
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <main class="cabinet">
@@ -106,278 +15,30 @@
         <div class="eyebrow">Пиксельная ночная охота · 16-bit gothic</div>
         <h1>ЗАМОК ГРАКУЛЫ</h1>
       </div>
-      <button id="soundButton" type="button" aria-pressed="false">♫ ЗВУК: ВЫКЛ</button>
+      <div class="header-actions">
+        <button id="restartButton" type="button" aria-label="Начать игру заново">↻ СНАЧАЛА</button>
+        <button id="soundButton" type="button" aria-pressed="false">♫ ЗВУК: ВЫКЛ</button>
+      </div>
     </header>
     <div class="screen">
       <canvas id="game" width="320" height="180" aria-label="Игра: Замок Гракулы"></canvas>
-      <div class="scanlines"></div>
+      <div class="scanlines" aria-hidden="true"></div>
+    </div>
+    <div class="touch-controls" aria-label="Сенсорное управление">
+      <div class="touch-group">
+        <button class="touch-button" type="button" data-key="left" aria-label="Идти влево">◀</button>
+        <button class="touch-button" type="button" data-key="right" aria-label="Идти вправо">▶</button>
+      </div>
+      <div class="touch-group">
+        <button class="touch-button action" type="button" data-key="jump" aria-label="Прыгнуть">ПРЫЖОК</button>
+        <button class="touch-button action" type="button" data-key="attack" aria-label="Ударить кнутом">КНУТ</button>
+      </div>
     </div>
     <div class="instructions">
       <span><kbd>←</kbd> <kbd>→</kbd> идти &nbsp; <kbd>Z</kbd> кнут &nbsp; <kbd>ПРОБЕЛ</kbd> прыжок</span>
-      <span class="note">Доберись до ворот. Не дай ночи поглотить тебя.</span>
+      <span class="note">Три акта. Один замок. Не дай ночи поглотить тебя.</span>
     </div>
   </main>
-  <script>
-    (() => {
-      const canvas = document.querySelector("#game");
-      const ctx = canvas.getContext("2d");
-      const soundButton = document.querySelector("#soundButton");
-      const W = canvas.width, H = canvas.height;
-      const keys = new Set();
-      const worldWidth = 1280;
-      const floorY = 151;
-      let frame = 0, camera = 0, audio = null, soundOn = false;
-      let lightning = 0, lightningAt = 220, gameOver = false, won = false;
-      const player = { x: 28, y: floorY - 20, w: 10, h: 20, vx: 0, vy: 0, hp: 3, facing: 1, attack: 0, invuln: 0, grounded: true };
-      const bats = [
-        { x: 194, y: 112, home: 194, phase: 0, alive: true },
-        { x: 407, y: 88, home: 407, phase: 2, alive: true },
-        { x: 651, y: 112, home: 651, phase: 4, alive: true },
-        { x: 903, y: 85, home: 903, phase: 1, alive: true },
-        { x: 1101, y: 108, home: 1101, phase: 5, alive: true }
-      ];
-
-      function rect(x, y, w, h, color) {
-        ctx.fillStyle = color;
-        ctx.fillRect(Math.round(x), Math.round(y), w, h);
-      }
-      function text(value, x, y, color = "#f4e4c4", size = 8) {
-        ctx.fillStyle = color;
-        ctx.font = `bold ${size}px "Courier New", monospace`;
-        ctx.fillText(value, x, y);
-      }
-      function sound(freq, duration = .08, type = "square", volume = .035) {
-        if (!soundOn || !audio) return;
-        const osc = audio.createOscillator(), gain = audio.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, audio.currentTime);
-        gain.gain.setValueAtTime(volume, audio.currentTime);
-        gain.gain.exponentialRampToValueAtTime(.001, audio.currentTime + duration);
-        osc.connect(gain); gain.connect(audio.destination);
-        osc.start(); osc.stop(audio.currentTime + duration);
-      }
-      function toggleSound() {
-        soundOn = !soundOn;
-        if (soundOn && !audio) audio = new (window.AudioContext || window.webkitAudioContext)();
-        if (audio?.state === "suspended") audio.resume();
-        soundButton.textContent = soundOn ? "♫ ЗВУК: ВКЛ" : "♫ ЗВУК: ВЫКЛ";
-        soundButton.setAttribute("aria-pressed", String(soundOn));
-        if (soundOn) sound(220, .16, "triangle", .025);
-      }
-      soundButton.addEventListener("click", toggleSound);
-
-      function drawSky() {
-        const sky = ctx.createLinearGradient(0, 0, 0, H);
-        sky.addColorStop(0, "#11152c"); sky.addColorStop(.66, "#30213a"); sky.addColorStop(1, "#171525");
-        ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-        // Moon and drifting blocky clouds
-        rect(236 - camera * .08, 20, 25, 25, "#c8bd9b");
-        rect(241 - camera * .08, 16, 15, 5, "#c8bd9b");
-        rect(232 - camera * .08, 25, 5, 15, "#c8bd9b");
-        rect(241 - camera * .08, 25, 15, 15, "#e5d7b6");
-        rect(236 - camera * .08, 20, 5, 5, "#11152c");
-        for (let i = 0; i < 4; i++) {
-          let x = ((i * 103 + frame * (i % 2 ? .11 : -.07)) % 390 + 390) % 390 - 35;
-          rect(x, 31 + i % 3 * 13, 30, 3, "#41405a");
-          rect(x + 7, 28 + i % 3 * 13, 22, 3, "#41405a");
-        }
-        for (let i = 0; i < 38; i++) {
-          const x = (i * 67 + 13) % W, y = (i * 37 + 8) % 75;
-          rect(x, y, 1, 1, (frame + i * 7) % 40 < 5 ? "#72738e" : "#44435f");
-        }
-        if (frame > lightningAt && frame < lightningAt + 5) {
-          rect(0, 0, W, H, "#dce4ed");
-          lightning = frame;
-          if (frame === lightningAt + 1) sound(58, .34, "sawtooth", .018);
-        }
-        if (frame === lightningAt + 1) lightningAt += 250 + Math.random() * 240;
-      }
-
-      function drawCastle() {
-        const offset = camera * .36;
-        const base = 101;
-        for (let n = -1; n < 7; n++) {
-          const x = n * 68 - (offset % 68);
-          rect(x + 6, base, 54, 51, "#282333");
-          rect(x + 6, base - 5, 54, 5, "#3d3040");
-          rect(x + 12, base - 26, 10, 26, "#302a3c");
-          rect(x + 10, base - 30, 14, 5, "#4a3441");
-          rect(x + 13, base - 38, 2, 8, "#4a3441");
-          rect(x + 30, base - 19, 9, 19, "#211f31");
-          rect(x + 33, base - 29, 3, 10, "#211f31");
-          rect(x + 28, base - 22, 13, 4, "#211f31");
-          rect(x + 44, base - 33, 12, 33, "#322a3b");
-          rect(x + 42, base - 38, 16, 5, "#4a3441");
-          rect(x + 47, base - 47, 5, 9, "#4a3441");
-          rect(x + 16, base - 17, 3, 7, "#b45d55");
-          rect(x + 48, base - 21, 3, 7, "#c28652");
-          rect(x + 27, base + 9, 5, 5, "#171725");
-          rect(x + 46, base + 9, 5, 5, "#171725");
-        }
-        // Distant spires, offset at a slower parallax rate
-        for (let i = 0; i < 3; i++) {
-          const x = 56 + i * 114 - (camera * .18 % 330);
-          rect(x + 8, 63, 24, 55, "#211d31");
-          rect(x + 5, 59, 30, 5, "#342a3d");
-          rect(x + 14, 43, 12, 16, "#342a3d");
-          rect(x + 17, 34, 6, 9, "#453343");
-          rect(x + 19, 29, 2, 5, "#7b514b");
-          rect(x + 15, 83, 4, 7, "#b76457");
-          rect(x + 25, 92, 3, 6, "#b76457");
-        }
-      }
-      function drawGround() {
-        rect(0, floorY, W, H - floorY, "#27212d");
-        rect(0, floorY, W, 3, "#655044");
-        for (let i = 0; i < 42; i++) {
-          const x = (i * 47 - camera * 1.1) % (W + 47);
-          rect((x + W + 47) % (W + 47), 158 + (i * 13 % 20), 8 + i % 5, 1, "#3b3038");
-        }
-        for (let x = 22 - camera % 106; x < W; x += 106) {
-          rect(x, 143, 4, 8, "#4d3b39");
-          rect(x - 2, 141, 8, 3, "#897052");
-          rect(x + 1, 137, 2, 4, "#e0a45f");
-          rect(x, 139, 4, 2, "#c96e4f");
-        }
-      }
-      function drawGate() {
-        const x = Math.floor(worldWidth - camera - 57);
-        rect(x, 76, 43, 75, "#1a1828");
-        rect(x - 4, 71, 51, 7, "#685140");
-        rect(x + 4, 82, 35, 69, "#382b3a");
-        rect(x + 9, 94, 25, 57, "#191827");
-        rect(x + 12, 97, 19, 54, "#512c3b");
-        rect(x + 14, 102, 3, 49, "#75424a");
-        rect(x + 22, 102, 3, 49, "#75424a");
-        rect(x + 30, 102, 3, 49, "#75424a");
-        rect(x + 7, 88, 3, 3, "#c8975a");
-        rect(x + 36, 88, 3, 3, "#c8975a");
-      }
-      function drawBat(bat) {
-        const x = Math.floor(bat.x - camera), flap = Math.floor(frame / 7 + bat.phase) % 2;
-        const wing = flap ? 5 : 3;
-        rect(x - wing, bat.y + 2, wing, 2, "#171522");
-        rect(x - wing, bat.y, 2, 2, "#171522");
-        rect(x + 5, bat.y + 2, wing, 2, "#171522");
-        rect(x + wing + 3, bat.y, 2, 2, "#171522");
-        rect(x, bat.y + 1, 8, 5, "#302136");
-        rect(x + 2, bat.y, 4, 6, "#45263a");
-        rect(x + 2, bat.y + 2, 1, 1, "#e78a69");
-        rect(x + 5, bat.y + 2, 1, 1, "#e78a69");
-      }
-      function drawPlayer() {
-        const x = Math.floor(player.x - camera), y = Math.floor(player.y);
-        if (player.invuln > 0 && frame % 6 < 3) return;
-        const stride = player.grounded && Math.abs(player.vx) > .3 ? Math.floor(frame / 5) % 2 : 0;
-        // cape, boots, coat, face, and hair
-        rect(x + 2, y + 7, 7, 10, "#8c3047");
-        rect(x + (stride ? 0 : 1), y + 16, 4, 3, "#211b27");
-        rect(x + (stride ? 5 : 4), y + 16, 4, 3, "#211b27");
-        rect(x + 2, y + 6, 7, 10, "#d1c5ad");
-        rect(x + 3, y + 9, 5, 8, "#36405b");
-        rect(x + (player.facing > 0 ? 6 : 1), y + 4, 4, 4, "#cda77f");
-        rect(x + 2, y + 2, 7, 3, "#d8d1c0");
-        rect(x + 4, y, 5, 3, "#252230");
-        rect(x + 7, y + 6, 2, 1, "#312632");
-        if (player.attack > 0) {
-          const fx = player.facing > 0 ? x + 8 : x - 16;
-          rect(fx, y + 8, 17, 1, "#e3c782");
-          rect(fx + (player.facing > 0 ? 14 : 0), y + 6, 2, 3, "#e3c782");
-          rect(fx + (player.facing > 0 ? 5 : 9), y + 7, 2, 2, "#fff0bc");
-        }
-      }
-      function update() {
-        if (!gameOver && !won) {
-          const left = keys.has("ArrowLeft") || keys.has("a");
-          const right = keys.has("ArrowRight") || keys.has("d");
-          player.vx = (right ? 1.45 : 0) - (left ? 1.45 : 0);
-          if (player.vx) player.facing = Math.sign(player.vx);
-          if ((keys.has(" ") || keys.has("ArrowUp")) && player.grounded) {
-            player.vy = -4.25; player.grounded = false;
-            sound(165, .09, "square", .022);
-          }
-          if (keys.has("z") && player.attack <= 0) {
-            player.attack = 13; sound(320, .07, "sawtooth", .022);
-          }
-          player.x = Math.max(0, Math.min(worldWidth - 40, player.x + player.vx));
-          player.vy += .19; player.y += player.vy;
-          if (player.y + player.h >= floorY) { player.y = floorY - player.h; player.vy = 0; player.grounded = true; }
-          if (player.attack > 0) player.attack--;
-          if (player.invuln > 0) player.invuln--;
-          for (const bat of bats) {
-            if (!bat.alive) continue;
-            bat.y = 95 + Math.sin(frame * .07 + bat.phase) * 19;
-            bat.x = bat.home + Math.sin(frame * .025 + bat.phase) * 20;
-            const close = Math.abs(player.x + 5 - bat.x) < 12 && Math.abs(player.y + 9 - bat.y) < 14;
-            const attacking = player.attack > 4 && Math.abs((player.x + 5) - bat.x) < 25 && Math.abs(player.y + 9 - bat.y) < 23;
-            if (attacking) { bat.alive = false; sound(115, .12, "triangle", .025); }
-            else if (close && player.invuln === 0) {
-              player.hp--; player.invuln = 75; player.vy = -2; sound(75, .2, "sawtooth", .04);
-              if (player.hp <= 0) gameOver = true;
-            }
-          }
-          camera = Math.max(0, Math.min(worldWidth - W, player.x - 75));
-          if (player.x > worldWidth - 75) { won = true; sound(523, .18, "triangle", .03); }
-        }
-      }
-      function drawHud() {
-        rect(0, 0, W, 13, "#0b0b17");
-        text("ЖИЗНЬ", 7, 9, "#c7b9a2", 7);
-        for (let i = 0; i < 3; i++) {
-          const full = i < player.hp;
-          rect(42 + i * 9, 4, 6, 6, full ? "#c64d58" : "#44313c");
-          rect(43 + i * 9, 5, 4, 2, full ? "#f08070" : "#44313c");
-        }
-        text("НОЧЬ " + String(Math.floor(frame / 60)).padStart(2, "0"), 255, 9, "#c7b9a2", 7);
-      }
-      function overlay(title, subtitle) {
-        rect(47, 61, 226, 54, "#0b0b17");
-        rect(49, 63, 222, 50, "#251d30");
-        text(title, 160 - title.length * 4, 84, "#f1d7ad", 10);
-        text(subtitle, 160 - subtitle.length * 3, 101, "#c7b9a2", 7);
-      }
-      function draw() {
-        drawSky(); drawCastle();
-        // Graveyard silhouettes
-        for (let i = 0; i < 10; i++) {
-          const x = (i * 43 - camera * .7 + 4000) % 370;
-          rect(x, 129 + i % 3 * 4, 8, 17, "#211b2a");
-          rect(x + 2, 126 + i % 3 * 4, 4, 4, "#211b2a");
-        }
-        drawGround(); drawGate();
-        for (const bat of bats) if (bat.alive && bat.x - camera > -12 && bat.x - camera < W + 12) drawBat(bat);
-        drawPlayer(); drawHud();
-        if (gameOver) overlay("ТЬМА ПОБЕДИЛА", "ENTER — ПОПРОБОВАТЬ СНОВА");
-        if (won) overlay("ВОРОТА ОТКРЫТЫ", "ЗАМОК ЖДЕТ ТЕБЯ...");
-        if (frame < 180 && !gameOver && !won) {
-          rect(70, 125, 180, 15, "#10101c");
-          text("Ветер шепчет твое имя...", 91, 135, "#c6b8a5", 7);
-        }
-      }
-      function restart() {
-        player.x = 28; player.y = floorY - player.h; player.hp = 3; player.vx = 0; player.vy = 0;
-        player.invuln = 0; player.attack = 0; player.grounded = true;
-        bats.forEach(b => b.alive = true);
-        gameOver = false; won = false; camera = 0; frame = 0;
-      }
-      window.addEventListener("keydown", event => {
-        const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
-        if (["ArrowLeft", "ArrowRight", "ArrowUp", " "].includes(key)) event.preventDefault();
-        if (key === "Enter" && (gameOver || won)) restart();
-        keys.add(key);
-      });
-      window.addEventListener("keyup", event => {
-        const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
-        keys.delete(key);
-      });
-      function loop() {
-        frame++;
-        update();
-        draw();
-        requestAnimationFrame(loop);
-      }
-      loop();
-    })();
-  </script>
+  <script src="game.js"></script>
 </body>
 </html>
